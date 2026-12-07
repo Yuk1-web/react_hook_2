@@ -1,25 +1,49 @@
-import logo from './logo.svg';
+import { useCallback, useMemo, useReducer, useState } from 'react';
+import { tasksReducer } from './tasksReducer.js';
+import { AddTaskForm } from './components/AddTaskForm.jsx';
+import { TaskList } from './components/TaskList.jsx';
+import { useTheme } from './ThemeContext.jsx';
+import { ThemeToggle } from './components/ThemeToggle.jsx';
 import './App.css';
 
-function App() {
+export default function App() {
+  const { theme } = useTheme();
+  const [tasks, dispatch] = useReducer(tasksReducer, []);
+  const [filter, setFilter] = useState('all');
+
+  const handleAdd = useCallback((text) => {
+    dispatch({ type: 'add', task: { id: Date.now(), text, done: false } });
+  }, []);
+
+  const handleToggle = useCallback((id) => dispatch({ type: 'toggle', id }), []);
+  const handleRemove = useCallback((id) => dispatch({ type: 'remove', id }), []);
+
+  const visibleTasks = useMemo(() => {
+    if (filter === 'done') return tasks.filter((t) => t.done);
+    if (filter === 'active') return tasks.filter((t) => !t.done);
+    return tasks;
+  }, [tasks, filter]);
+
+  const doneCount = useMemo(() => tasks.filter((t) => t.done).length, [tasks]);
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+    <div className={'app ' + theme}>
+      <div className="card">
+        <header className="top">
+          <h1>Менеджер задач</h1>
+          <ThemeToggle />
+        </header>
+        <AddTaskForm onAdd={handleAdd} />
+        <div className="tabs">
+          {[['all', 'Все'], ['active', 'Активные'], ['done', 'Готовые']].map(([key, label]) => (
+            <button key={key} className={filter === key ? 'active' : ''} onClick={() => setFilter(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="muted">Всего: {tasks.length}, выполнено: {doneCount}</p>
+        <TaskList tasks={visibleTasks} onToggle={handleToggle} onRemove={handleRemove} />
+      </div>
     </div>
   );
 }
-
-export default App;
